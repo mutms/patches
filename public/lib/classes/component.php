@@ -106,6 +106,8 @@ class component {
     protected static $filemap = null;
     /** @var int|float core version. */
     protected static $version = null;
+    /** @var array|null Component caches captured for PHPUnit teardown resets. */
+    protected static $phpunitcachebaseline = null;
     /** @var array list of the files to map. */
     protected static $filestomap = ['lib.php', 'settings.php'];
     /** @var array associative array of PSR-0 namespaces and corresponding paths. */
@@ -544,6 +546,57 @@ class component {
             self::$version = null;
             self::$supportsubplugins = ['mod', 'editor', 'tool', 'local'];
         }
+    }
+
+    /**
+     * Capture the initial component caches for PHPUnit.
+     */
+    public static function phpunit_init(): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST) {
+            throw new coding_exception('Component cache baseline can only be captured in PHPUnit.');
+        }
+
+        self::init();
+        self::$phpunitcachebaseline = self::get_phpunit_resettable_caches();
+    }
+
+    /**
+     * Restore the initial component caches after a PHPUnit test.
+     */
+    public static function phpunit_reset(): void {
+        if (!defined('PHPUNIT_TEST') || !PHPUNIT_TEST || self::$phpunitcachebaseline === null) {
+            self::reset();
+            return;
+        }
+
+        foreach (self::$phpunitcachebaseline as $property => $value) {
+            self::${$property} = $value;
+        }
+    }
+
+    /**
+     * Return the component caches cleared by a normal reset.
+     *
+     * @return array
+     */
+    private static function get_phpunit_resettable_caches(): array {
+        return [
+            'plugintypes' => self::$plugintypes,
+            'plugins' => self::$plugins,
+            'subsystems' => self::$subsystems,
+            'parents' => self::$parents,
+            'subplugins' => self::$subplugins,
+            'deprecatedplugins' => self::$deprecatedplugins,
+            'deletedplugins' => self::$deletedplugins,
+            'deprecatedplugintypes' => self::$deprecatedplugintypes,
+            'deletedplugintypes' => self::$deletedplugintypes,
+            'deprecatedsubplugins' => self::$deprecatedsubplugins,
+            'deletedsubplugins' => self::$deletedsubplugins,
+            'apis' => self::$apis,
+            'classmap' => self::$classmap,
+            'classmaprenames' => self::$classmaprenames,
+            'filemap' => self::$filemap,
+        ];
     }
 
     /**
@@ -1551,6 +1604,9 @@ $cache = ' . var_export($cache, true) . ';
      * @return bool if this string is a valid plugin name.
      */
     public static function is_valid_plugin_name($plugintype, $pluginname) {
+        if ($pluginname === null) {
+            return false;
+        }
         if ($plugintype === 'mod') {
             // Modules must not have the same name as core subsystems.
             if (!isset(self::$subsystems)) {
@@ -1562,7 +1618,7 @@ $cache = ' . var_export($cache, true) . ';
             }
             // Modules MUST NOT have any underscores,
             // component normalisation would break very badly otherwise!
-            return !is_null($pluginname) && (bool) preg_match('/^[a-z][a-z0-9]*$/', $pluginname);
+            return (bool) preg_match('/^[a-z][a-z0-9]*$/', $pluginname);
         } else if ($plugintype === 'qtype' && $pluginname === 'random') {
             // Special case, qtype_random no longer exists, and we must never have a plugin with that name due to special handling
             // in the backup/restore subsystem.
@@ -1573,7 +1629,7 @@ $cache = ' . var_export($cache, true) . ';
             );
             return false;
         } else {
-            return !is_null($pluginname) && (bool) preg_match('/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', $pluginname);
+            return (bool) preg_match('/^[a-z](?:[a-z0-9_](?!__))*[a-z0-9]+$/', $pluginname);
         }
     }
 

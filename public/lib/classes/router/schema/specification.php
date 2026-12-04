@@ -85,9 +85,9 @@ class specification implements
                     // We define the oauth schema in the finalise method, but we declare it here to ensure ordering.
                     'oauth2' => (object) [],
                     'api_key' => (object) [
-                        'type' => 'apiKey',
-                        'name' => 'api_key',
-                        'in' => parameter::IN_HEADER,
+                        'type' => 'http',
+                        'scheme' => 'bearer',
+                        'bearerFormat' => 'API Key',
                     ],
                     'cookie' => (object) [
                         'type' => 'apiKey',
@@ -246,7 +246,9 @@ class specification implements
      */
     public function add_component(openapi_base $object): self {
         match (true) {
-            is_a($object, header_object::class) => $this->add_header($object),
+            // Note: There is a `schema\header_object` class for response headers,
+            // and a `schema\parameters\header_object` class for request headers.
+            is_a($object, \core\router\schema\header_object::class) => $this->add_header($object),
             is_a($object, parameter::class) => $this->add_parameter($object),
             is_a($object, response::class) => $this->add_response($object),
             is_a($object, example::class) => $this->add_example($object),
@@ -391,11 +393,11 @@ class specification implements
     /**
      * Add a header to the shared components section of the specification.
      *
-     * @param header_object $header
+     * @param \core\router\schema\header_object $header
      * @return self
      */
     protected function add_header(
-        header_object $header,
+        \core\router\schema\header_object $header,
     ): self {
         $name = $header->get_reference(qualify: false);
         $this->data->components->headers->$name = $header->get_openapi_description($this);
@@ -540,10 +542,19 @@ class specification implements
             // Note: Swagger UI currently does not display the scopes that a route requires,
             // so we include them in the description.
             $data->description .= "\n\n" . get_string('openapi_required_scope_description', 'admin') . "\n";
+            $security = $data->security ?? [];
             foreach ($scopesets as $scopeset) {
-                $data->security[] = ['oauth2' => $scopeset->requiredscopes];
+                $security[] = ['oauth2' => $scopeset->requiredscopes];
                 $data->description .= "- " . get_string('openapi_required_scope_allof', 'admin') . "\n";
                 $data->description .= "  - " . implode("\n  - ", $scopeset->requiredscopes) . "\n";
+            }
+
+            // Also define the api_key security requirement for this route.
+            // This is applied identically to the oauth2 security requirement but without explicit mention of scopes.
+            $security[] = ['api_key' => []];
+
+            if ($security) {
+                $data->security = $security;
             }
         }
 

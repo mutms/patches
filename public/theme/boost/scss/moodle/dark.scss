@@ -68,6 +68,9 @@
     // A disabled control is exempt from 1.4.11, and the light value is a tint of the brand towards the page behind
     // it, so the dark one is the same idea in the other direction: faded into the surface, but still visible.
     --mds-border-interactive-primary-disabled: #{mix(dark-readable($primary, $min: 3), $dark-surface-raised, 55%)};
+    // The design system focus colour is an alias of the primary interactive border, but the token build resolves it
+    // to a fixed colour, so it does not follow the border above. Pointing it back at the border restores the alias.
+    --mds-focus-default: var(--mds-border-interactive-primary-default);
     --mds-text-default: #{$gray-300};
     --mds-text-emphasis: #{$gray-100};
     --mds-text-subtle: #{$gray-400};
@@ -89,8 +92,10 @@
     }
 
     // The focus ring has to be visible against the dark surfaces it is drawn on (WCAG 2.2 focus appearance). Focus
-    // indicators are non-text, so the 3:1 threshold applies.
-    --#{$prefix}focus-ring-color: #{rgba(dark-readable($primary, $min: 3), $focus-ring-opacity)};
+    // indicators are non-text, so the 3:1 threshold applies. The ring is drawn translucent, so it is measured after
+    // blending, or a colour which reaches 3:1 at full strength falls short once it is drawn.
+    $focus-ring-dark: dark-readable($primary, $min: 3, $alpha: $focus-ring-opacity);
+    --#{$prefix}focus-ring-color: #{rgba($focus-ring-dark, $focus-ring-opacity)};
 
     --mds-text-link-primary-default: #{dark-readable($link-color)};
     --mds-text-link-primary-hover: #{dark-readable($link-color, $min: 7)};
@@ -125,6 +130,7 @@
     }
     --#{$prefix}collapse-list-item-hover-bg: #{shade-color($info, 70%)};
     --#{$prefix}collapse-list-item-hover-border: #{shade-color($info, 40%)};
+    --#{$prefix}primary-light-bg: #{shade-color($primary, 70%)};
 
     // The link focus fill carries body text, so it is shaded rather than tinted, the same as the state tints above.
     // The underline is what marks the focus out against the page, since a fill dark enough to take light text cannot
@@ -144,12 +150,17 @@
     // colour. In light mode the link colour is just dark enough against the body text to qualify on contrast alone
     // (3.07:1), but no colour can manage that on a dark page: a link needs 3:1 against the body text and 4.5:1
     // against the surface behind it, and on dark those two ranges do not overlap. So prose links are underlined.
+    // Buttons are told apart by their own fill and border, but .btn-link has neither and renders as a plain link,
+    // whether it is an <a> or a <button>.
     #page-header,
     #region-main,
     #page-footer,
     .block_html .card-text {
-        a:not(.btn):not(.nav-link):not(.dropdown-item):not(.list-group-item):not(.page-link) {
-            text-decoration: underline;
+        a:not(.btn:not(.btn-link)),
+        button.btn-link {
+            &:not(.nav-link):not(.dropdown-item):not(.list-group-item):not(.page-link):not(.btn-icon) {
+                text-decoration: underline;
+            }
         }
     }
 

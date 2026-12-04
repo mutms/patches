@@ -771,7 +771,7 @@ class cache implements loader_interface {
         // Final step is to check strictness.
         if ($strictness === MUST_EXIST) {
             foreach ($keys as $key) {
-                if (!array_key_exists($key, $fullresult)) {
+                if (!helper::result_found($fullresult[$key])) {
                     throw new coding_exception('Not all the requested keys existed within the cache stores.');
                 }
             }
@@ -1420,6 +1420,7 @@ class cache implements loader_interface {
      * @return bool True on success, false otherwise.
      */
     protected function static_acceleration_delete($key) {
+        $key = $key ?? '';
         unset($this->staticaccelerationarray[$key]);
         if ($this->staticaccelerationsize !== false && isset($this->staticaccelerationkeys[$key])) {
             unset($this->staticaccelerationkeys[$key]);

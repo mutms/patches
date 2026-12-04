@@ -198,6 +198,7 @@
     <version>1.9.0</version>
     <license>BSD</license>
     <repository>https://github.com/simplepie/simplepie</repository>
+    <customised/>
   </library>
   <library>
     <location>tcpdf</location>
@@ -754,6 +755,7 @@ All rights reserved.</copyright>
     <copyrights>
       <copyright>2014 Michael Dowling, https://github.com/mtdowling</copyright>
     </copyrights>
+    <customised/>
   </library>
   <library>
       <location>laravel/serializable-closure</location>

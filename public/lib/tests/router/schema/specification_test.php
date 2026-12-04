@@ -157,6 +157,16 @@ final class specification_test extends route_testcase {
         $this->assertObjectHasProperty('components', $schema);
         $this->assertObjectHasProperty('security', $schema);
         $this->assertObjectHasProperty('externalDocs', $schema);
+        $this->assertEquals((object) [
+            'type' => 'http',
+            'scheme' => 'bearer',
+            'bearerFormat' => 'API Key',
+        ], $schema->components->securitySchemes->api_key);
+        $this->assertEquals((object) [
+            'type' => 'apiKey',
+            'name' => 'MoodleSession',
+            'in' => parameter::IN_COOKIE,
+        ], $schema->components->securitySchemes->cookie);
 
         // Calculated parameters should only be set once.
         $schema = $spec->get_schema();
@@ -339,8 +349,36 @@ final class specification_test extends route_testcase {
         $spec->add_component($child);
 
         $schema = $spec->get_schema();
+
+        // There is a reference in the headers list, but not in the parameters list.
+        // Response headers are listed under components->headers, but not under components->parameters.
         $this->assertObjectHasProperty($child->get_reference(false), $schema->components->headers);
         $this->assertTrue($spec->is_reference_defined($child->get_reference(true)));
+        $this->assertObjectNotHasProperty($child->get_reference(false), $schema->components->parameters);
+    }
+
+    public function test_add_request_header(): void {
+        $spec = new specification();
+
+        /** @var parameters\header_object&\PHPUnit\Framework\MockObject\MockObject $child */
+        $child = $this->getMockBuilder(parameters\header_object::class)
+            ->onlyMethods([])
+            ->setConstructorArgs([
+                'name' => 'example',
+                'type' => param::INT,
+            ])
+            ->getMock();
+
+        $this->assertFalse($spec->is_reference_defined($child->get_reference(true)));
+
+        $spec->add_component($child);
+
+        $schema = $spec->get_schema();
+
+        // There is no reference in the headers list. Request headers are a type of parameter.
+        $this->assertObjectNotHasProperty($child->get_reference(false), $schema->components->headers);
+        $this->assertTrue($spec->is_reference_defined($child->get_reference(true)));
+        $this->assertObjectHasProperty($child->get_reference(false), $schema->components->parameters);
     }
 
     public function test_add_response(): void {
@@ -473,9 +511,13 @@ final class specification_test extends route_testcase {
             scopesets: $scopesets,
         );
 
-        $this->assertCount(2, $requestschema->get->security);
-        $this->assertSame(['oauth2' => $scopesets[0]->requiredscopes], $requestschema->get->security[0]);
-        $this->assertSame(['oauth2' => $scopesets[1]->requiredscopes], $requestschema->get->security[1]);
+        $this->assertCount(3, $requestschema->get->security);
+
+        $this->assertEquals([
+            ['oauth2' => $scopesets[0]->requiredscopes],
+            ['oauth2' => $scopesets[1]->requiredscopes],
+            ['api_key' => []],
+        ], $requestschema->get->security);
 
         $this->assertStringContainsString('Required OAuth scopes:', $requestschema->get->description);
         $this->assertStringContainsString('fake_oauth2scope:resource:read', $requestschema->get->description);
