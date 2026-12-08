@@ -146,11 +146,7 @@ final class user_test extends \advanced_testcase {
      * Tests covered method.
      */
     public function test_get_possible_parent_levels(): void {
-        if (mutenancy_is_active()) {
-            $this->assertSame([system::LEVEL, tenant::LEVEL], user::get_possible_parent_levels());
-        } else {
-            $this->assertSame([system::LEVEL], user::get_possible_parent_levels());
-        }
+        $this->assertSame([system::LEVEL], user::get_possible_parent_levels());
     }
 
     /**

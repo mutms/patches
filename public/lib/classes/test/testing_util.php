@@ -745,10 +745,7 @@ abstract class testing_util {
         $output .= ", " . $env['dbtype'] . ": " . $env['dbversion'];
 
         // OS details.
-        $output .= ", OS: " . $env['os'];
-
-        $output .= ", Multi-tenancy active: " . (mutenancy_is_active() ? 'Yes' : 'No');
-        $output .=  "\n";
+        $output .= ", OS: " . $env['os'] . ", Multi-tenancy patch\n";
 
         return $output;
     }
